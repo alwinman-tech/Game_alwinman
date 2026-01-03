@@ -12,12 +12,21 @@ var variant: int = 1  # 1 or 2, determines which animation set to use
 var is_destroying: bool = false
 var has_switched_to_idle: bool = false  # Track if we've already switched to idle
 
+@export var max_health: float = GameConfig.SPIDER_TRAP_MAX_HEALTH
+var current_health: float
+
 @onready var animated_sprite: AnimatedSprite2D = get_node_or_null("AnimatedSprite2D")
 @onready var sprite_2d: Sprite2D = get_node_or_null("Sprite2D")
 @onready var sprite: ColorRect = $Sprite  # Fallback placeholder
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 
 func _ready() -> void:
+	# Add to spider_trap group for player detection
+	add_to_group("spider_trap")
+	
+	# Initialize health
+	current_health = max_health
+	
 	# Randomly choose variant 1 or 2
 	variant = randi_range(1, 2)
 	
@@ -61,39 +70,19 @@ func _ready() -> void:
 				has_switched_to_idle = true  # Already on idle
 
 func load_trap_sprite() -> void:
-	# Try to load SpriteFrames resource first
+	# Use SpriteLoader utility to load sprite
 	var sprite_frames_path = "res://assets/animations/trap_animations.tres"
-	if ResourceLoader.exists(sprite_frames_path):
-		var sprite_frames = load(sprite_frames_path)
-		if sprite_frames and animated_sprite:
-			animated_sprite.sprite_frames = sprite_frames
-			animated_sprite.visible = true
-			if sprite:
-				sprite.visible = false
-			if sprite_2d:
-				sprite_2d.visible = false
-			return
+	var fallback_sprite_path = GameConfig.PATH_SPRITES_TRAPS + "trap_idle.png"
+	var default_color = Color(0.6, 0.5, 0.4, 0.8)  # Brown/tan semi-transparent
 	
-	# Fallback: Try to load individual sprite files
-	var sprite_path = GameConfig.PATH_SPRITES_TRAPS + "trap_idle.png"
-	if ResourceLoader.exists(sprite_path) and sprite_2d:
-		sprite_2d.texture = load(sprite_path)
-		if sprite_2d.texture:
-			sprite_2d.offset = -sprite_2d.texture.get_size() / 2
-			sprite_2d.visible = true
-			if animated_sprite:
-				animated_sprite.visible = false
-			if sprite:
-				sprite.visible = false
-			return
-	
-	# No sprites found - use ColorRect placeholder
-	if sprite:
-		sprite.visible = true
-	if animated_sprite:
-		animated_sprite.visible = false
-	if sprite_2d:
-		sprite_2d.visible = false
+	SpriteLoader.load_sprite(
+		animated_sprite,
+		sprite_2d,
+		sprite,
+		sprite_frames_path,
+		fallback_sprite_path,
+		default_color
+	)
 
 func _process(delta: float) -> void:
 	if is_triggered or is_destroying:
@@ -101,29 +90,13 @@ func _process(delta: float) -> void:
 	
 	# Handle animation transitions: created_X plays once, then switch to idle_X
 	if animated_sprite and animated_sprite.visible and animated_sprite.sprite_frames and not has_switched_to_idle:
-		var created_anim = "created_" + str(variant)
-		var idle_anim = "idle_" + str(variant)
-		
-		# Check if we're currently playing created animation
-		if has_played_created and animated_sprite.animation == created_anim:
-			var frame_count = animated_sprite.sprite_frames.get_frame_count(created_anim)
-			var current_frame = animated_sprite.frame
-			
-			# Check if created animation has finished (not playing or on last frame)
-			if not animated_sprite.is_playing() or current_frame >= frame_count - 1:
-				# Created animation finished, switch to matching idle
-				if animated_sprite.sprite_frames.has_animation(idle_anim):
-					# Ensure idle animation loops
-					var anim_loop = animated_sprite.sprite_frames.get_animation_loop(idle_anim)
-					if not anim_loop:
-						animated_sprite.sprite_frames.set_animation_loop(idle_anim, true)
-					
-					animated_sprite.play(idle_anim)
-					has_switched_to_idle = true  # Mark that we've switched, so we don't check again
-				else:
-					# If idle animation doesn't exist, just stop
-					animated_sprite.stop()
-					has_switched_to_idle = true
+		var result = AnimationUtils.handle_created_to_idle_transition(
+			animated_sprite,
+			variant,
+			has_played_created,
+			has_switched_to_idle
+		)
+		has_switched_to_idle = result.has_switched_to_idle
 	
 	# Countdown lifetime
 	lifetime_timer += delta
@@ -183,52 +156,17 @@ func play_destroy_animation() -> void:
 	if collision_shape:
 		collision_shape.set_deferred("disabled", true)
 	
-	# Play reverse creation animation
+	# Play reverse creation animation using AnimationUtils
 	if animated_sprite and animated_sprite.visible and animated_sprite.sprite_frames:
-		var created_anim = "created_" + str(variant)
-		if animated_sprite.sprite_frames.has_animation(created_anim):
-			# Stop current animation
-			if animated_sprite.is_playing():
-				animated_sprite.stop()
-			
-			# Set to last frame and play backwards
-			var frame_count = animated_sprite.sprite_frames.get_frame_count(created_anim)
-			animated_sprite.frame = frame_count - 1  # Start from last frame
-			animated_sprite.speed_scale = -1.0  # Play backwards
-			animated_sprite.play(created_anim)
-			
-			# Calculate animation duration
-			var fps = animated_sprite.sprite_frames.get_animation_speed(created_anim)
-			var anim_duration = frame_count / fps if fps > 0 and frame_count > 0 else 0.5
-			
-			# Wait for reverse animation to finish
+		var anim_duration = AnimationUtils.play_destroy_animation(animated_sprite, variant, 0.5)
+		if anim_duration > 0.0:
 			await get_tree().create_timer(anim_duration).timeout
-			
-			# Reset speed scale
-			animated_sprite.speed_scale = 1.0
-		else:
-			# Fallback: fade out if animation not found
-			var sprite_node = null
-			if animated_sprite and animated_sprite.visible:
-				sprite_node = animated_sprite
-			elif sprite_2d and sprite_2d.visible:
-				sprite_node = sprite_2d
-			elif sprite and sprite.visible:
-				sprite_node = sprite
-			
-			if sprite_node:
-				var tween = create_tween()
-				tween.set_parallel(true)
-				tween.tween_property(sprite_node, "modulate:a", 0.0, 0.2)
-				tween.tween_property(sprite_node, "scale", Vector2(0.5, 0.5), 0.2)
-				await tween.finished
+			# Reset speed scale after animation
+			if animated_sprite:
+				animated_sprite.speed_scale = 1.0
 	else:
 		# Fallback: fade out if no animated sprite
-		var sprite_node = null
-		if sprite_2d and sprite_2d.visible:
-			sprite_node = sprite_2d
-		elif sprite and sprite.visible:
-			sprite_node = sprite
+		var sprite_node = SpriteLoader.get_current_sprite_node(animated_sprite, sprite_2d, sprite)
 		
 		if sprite_node:
 			var tween = create_tween()
@@ -239,3 +177,47 @@ func play_destroy_animation() -> void:
 	
 	# Destroy trap
 	queue_free()
+
+func take_chop_damage(amount: float) -> void:
+	if is_triggered or is_destroying or current_health <= 0:
+		return  # Already destroyed or being destroyed
+	
+	current_health -= amount
+	print("🕸️ Spider trap took ", amount, " damage! Health: ", current_health, "/", max_health)
+	
+	# Visual feedback: shake trap slightly
+	var original_pos = position
+	var shake_offset = Vector2(randf_range(-2, 2), randf_range(-2, 2))
+	position += shake_offset
+	await get_tree().create_timer(0.1).timeout
+	position = original_pos
+	
+	if current_health <= 0:
+		destroy_trap_with_drops()
+
+func destroy_trap_with_drops() -> void:
+	# Drop spider silk collectibles
+	drop_spider_silk()
+	
+	# Destroy trap (use existing destroy method but skip the animation for chopping)
+	is_destroying = true
+	if collision_shape:
+		collision_shape.set_deferred("disabled", true)
+	queue_free()
+
+func drop_spider_silk() -> void:
+	# Load spider silk collectible scene
+	var silk_scene = preload("res://scenes/collectibles/spider_silk.tscn")
+	if not silk_scene:
+		print("⚠️ Spider silk collectible scene not found!")
+		return
+	
+	# Drop random number of spider silk pieces (1-1, so always 1)
+	var silk_count = randi_range(GameConfig.SPIDER_TRAP_SILK_DROP_MIN, GameConfig.SPIDER_TRAP_SILK_DROP_MAX)
+	print("🕸️ Spider trap dropping ", silk_count, " spider silk pieces")
+	
+	for i in range(silk_count):
+		var silk = silk_scene.instantiate()
+		# Offset silk pieces so they don't overlap
+		silk.global_position = global_position + Vector2(randf_range(-10, 10), randf_range(-10, 10))
+		get_parent().add_child(silk)

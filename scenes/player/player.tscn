@@ -4,10 +4,10 @@
 [ext_resource type="SpriteFrames" uid="uid://dqx00h0fsyeii" path="res://assets/animations/player_animations.tres" id="2_sprite_frames"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
-size = Vector2(16, 16)
+size = Vector2(16, 8.492031)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_detector"]
-size = Vector2(16, 16)
+size = Vector2(16, 11)
 
 [sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_arrow"]
 size = Vector2(8, 6)
@@ -33,6 +33,7 @@ animation = &"dead_all"
 visible = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -1.2460153)
 shape = SubResource("RectangleShape2D_1")
 
 [node name="Camera2D" type="Camera2D" parent="."]
@@ -46,6 +47,7 @@ collision_layer = 0
 collision_mask = 8
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformDetector"]
+position = Vector2(0, -2.5)
 shape = SubResource("RectangleShape2D_detector")
 
 [node name="AimIndicator" type="Node2D" parent="."]
@@ -61,11 +63,10 @@ texture = SubResource("PlaceholderTexture2D_arrow")
 position = Vector2(30, 0)
 
 [node name="InteractionArea" type="Area2D" parent="."]
-collision_layer = 2
 collision_mask = 16
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionArea"]
-position = Vector2(0, 9)
+position = Vector2(0, -2.5213654)
 scale = Vector2(1.0087117, 1.0053414)
 shape = SubResource("RectangleShape2D_1")
 

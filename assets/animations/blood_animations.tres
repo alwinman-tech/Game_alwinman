@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=19 format=3 uid="uid://dh36o754cdgr8"]
+[gd_resource type="SpriteFrames" load_steps=18 format=3 uid="uid://dh36o754cdgr8"]
 
 [ext_resource type="Texture2D" uid="uid://dunvo8ol7xgt7" path="res://sprites/1 Characters/Other/D_Blood.png" id="1_r840n"]
 [ext_resource type="Texture2D" uid="uid://cho3k47mkt0kn" path="res://sprites/1 Characters/Other/S_Blood.png" id="2_0nii3"]
@@ -58,10 +58,6 @@ region = Rect2(96, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_xtk71"]
 atlas = ExtResource("2_0nii3")
-region = Rect2(96, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_506s6"]
-atlas = ExtResource("3_noxaw")
 region = Rect2(96, 0, 32, 32)
 
 [resource]
@@ -133,10 +129,7 @@ animations = [{
 "name": &"idle_2",
 "speed": 5.0
 }, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_506s6")
-}],
+"frames": [],
 "loop": true,
 "name": &"idle_3",
 "speed": 5.0

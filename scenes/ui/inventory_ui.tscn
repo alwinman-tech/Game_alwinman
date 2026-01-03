@@ -1,0 +1,130 @@
+[gd_scene load_steps=10 format=3 uid="uid://dybcrrp3qe6kj"]
+
+[ext_resource type="Script" uid="uid://cfgjfxdqtxtti" path="res://scripts/ui/inventory_ui.gd" id="1_inventory_ui"]
+[ext_resource type="Texture2D" uid="uid://d17uivi5ytawo" path="res://sprites/13 Basic UI/PNG/Inventory.png" id="2_inventory"]
+[ext_resource type="Texture2D" uid="uid://dm7s5b0041wqk" path="res://sprites/13 Basic UI/PNG/Equipment.png" id="3_equipment"]
+[ext_resource type="Texture2D" uid="uid://lo8t1ojn7sww" path="res://sprites/13 Basic UI/PNG/Levels.png" id="4_levels"]
+[ext_resource type="Texture2D" uid="uid://b3xqth3ytrcow" path="res://sprites/13 Basic UI/PNG/Craft.png" id="5_craft"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bsps8"]
+atlas = ExtResource("2_inventory")
+region = Rect2(232, 0, 97, 101)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ldtye"]
+atlas = ExtResource("3_equipment")
+region = Rect2(6, 1, 149, 85)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xk7lq"]
+atlas = ExtResource("4_levels")
+region = Rect2(263, 0, 113, 133)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hbcvs"]
+atlas = ExtResource("5_craft")
+region = Rect2(423, 0, 198, 117)
+
+[node name="InventoryUI" type="CanvasLayer" groups=["inventory_ui"]]
+layer = 11
+script = ExtResource("1_inventory_ui")
+
+[node name="UIContainer" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="ColorRect" parent="UIContainer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.7)
+
+[node name="GridContainer" type="GridContainer" parent="UIContainer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
+columns = 2
+
+[node name="InventoryPanel" type="Panel" parent="UIContainer/GridContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="InventorySprite" type="TextureRect" parent="UIContainer/GridContainer/InventoryPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("AtlasTexture_bsps8")
+expand_mode = 3
+stretch_mode = 5
+
+[node name="InventoryGrid" type="GridContainer" parent="UIContainer/GridContainer/InventoryPanel"]
+layout_mode = 0
+offset_left = 88.0
+offset_top = 26.0
+offset_right = 89.63
+offset_bottom = 106.0
+scale = Vector2(0.69, 0.7)
+columns = 5
+
+[node name="EquipmentPanel" type="Panel" parent="UIContainer/GridContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="EquipmentSprite" type="TextureRect" parent="UIContainer/GridContainer/EquipmentPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("AtlasTexture_ldtye")
+expand_mode = 3
+stretch_mode = 5
+
+[node name="LevelsPanel" type="Panel" parent="UIContainer/GridContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="LevelsSprite" type="TextureRect" parent="UIContainer/GridContainer/LevelsPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("AtlasTexture_xk7lq")
+expand_mode = 3
+stretch_mode = 5
+
+[node name="CraftPanel" type="Panel" parent="UIContainer/GridContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="CraftSprite" type="TextureRect" parent="UIContainer/GridContainer/CraftPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("AtlasTexture_hbcvs")
+expand_mode = 3
+stretch_mode = 5

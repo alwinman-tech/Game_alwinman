@@ -19,6 +19,10 @@ func _ready() -> void:
 	collision_layer = GameConfig.LAYER_BULLETS
 	collision_mask = GameConfig.LAYER_WALLS_TREES | GameConfig.LAYER_SMALL_OBJECTS | GameConfig.LAYER_ENEMY
 	
+	# Enable monitoring and monitorable for Area2D collisions
+	monitoring = true  # Detect when other areas enter this bullet
+	monitorable = true  # Allow other areas to detect this bullet
+	
 	# Add to bullet group for enemy detection
 	add_to_group("bullet")
 	

@@ -39,7 +39,7 @@ var is_attacking: bool = false
 
 @onready var animated_sprite: AnimatedSprite2D = get_node_or_null("AnimatedSprite2D")
 @onready var sprite_2d: Sprite2D = get_node_or_null("Sprite2D")
-@onready var sprite: ColorRect = $Sprite  # Fallback placeholder
+@onready var sprite: ColorRect = get_node_or_null("Sprite")  # Fallback placeholder (may not exist)
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var hitbox: Area2D = $Hitbox
 
@@ -55,8 +55,7 @@ func _ready() -> void:
 			if sprite:
 				sprite.color = Color(0.4, 0.3, 0.2, 1)  # Brown/gray color for spider
 				sprite.visible = true
-			else:
-				sprite.visible = false
+			# Note: sprite may not exist in scene, which is fine
 	
 	# Connect hitbox signals (only connect if not already connected)
 	if hitbox:
@@ -70,46 +69,36 @@ func _ready() -> void:
 	# Set collision layers
 	collision_layer = GameConfig.LAYER_ENEMY
 	collision_mask = GameConfig.LAYER_WALLS_TREES | GameConfig.LAYER_SMALL_OBJECTS
+	
+	# Ensure hitbox is properly configured to detect player and bullets
+	if hitbox:
+		hitbox.collision_layer = 0  # Hitbox doesn't collide with anything
+		hitbox.collision_mask = GameConfig.LAYER_PLAYER | GameConfig.LAYER_BULLETS  # Detect player and bullets
+		hitbox.monitoring = true  # Enable monitoring to detect Area2D collisions (bullets)
+		hitbox.monitorable = true  # Enable monitorable so bullets can detect this hitbox
 
 func load_spider_sprite() -> void:
-	# Try to load SpriteFrames resource first
+	# Use SpriteLoader utility to load sprite
 	var sprite_frames_path = "res://assets/animations/spider_animations.tres"
-	if ResourceLoader.exists(sprite_frames_path):
-		var sprite_frames = load(sprite_frames_path)
-		if sprite_frames and animated_sprite:
-			animated_sprite.sprite_frames = sprite_frames
-			# Check if idle_side animation exists, otherwise try just "idle"
-			if sprite_frames.has_animation("idle_side"):
-				animated_sprite.play("idle_side")
-			elif sprite_frames.has_animation("idle"):
-				animated_sprite.play("idle")
-			animated_sprite.visible = true
-			if sprite:
-				sprite.visible = false
-			if sprite_2d:
-				sprite_2d.visible = false
-			return
+	var fallback_sprite_path = GameConfig.PATH_SPRITES_SPIDER + "spider_idle.png"
+	var default_color = Color(0.4, 0.3, 0.2, 1)  # Brown/gray color for spider
 	
-	# Fallback: Try to load individual sprite files
-	var sprite_path = GameConfig.PATH_SPRITES_SPIDER + "spider_idle.png"
-	if ResourceLoader.exists(sprite_path) and sprite_2d:
-		sprite_2d.texture = load(sprite_path)
-		if sprite_2d.texture:
-			sprite_2d.offset = -sprite_2d.texture.get_size() / 2
-			sprite_2d.visible = true
-			if animated_sprite:
-				animated_sprite.visible = false
-			if sprite:
-				sprite.visible = false
-			return
+	var loaded_sprite = SpriteLoader.load_sprite(
+		animated_sprite,
+		sprite_2d,
+		sprite,
+		sprite_frames_path,
+		fallback_sprite_path,
+		default_color
+	)
 	
-	# No sprites found - use ColorRect placeholder
-	if sprite:
-		sprite.visible = true
-	if animated_sprite:
-		animated_sprite.visible = false
-	if sprite_2d:
-		sprite_2d.visible = false
+	# If SpriteFrames loaded, play idle animation
+	if loaded_sprite == animated_sprite and animated_sprite.sprite_frames:
+		var sprite_frames = animated_sprite.sprite_frames
+		if sprite_frames.has_animation("idle_side"):
+			animated_sprite.play("idle_side")
+		elif sprite_frames.has_animation("idle"):
+			animated_sprite.play("idle")
 
 func update_animation() -> void:
 	if is_dead:
@@ -168,34 +157,12 @@ func _process(delta: float) -> void:
 			damage_timer = 0.0
 		return
 	
-	# Check player distance as fallback (in case hitbox doesn't detect)
-	# This should never execute if is_dead is true due to check above
-	
-	var player = get_tree().get_first_node_in_group("player")
-	if player:
-		var distance_to_player = global_position.distance_to(player.global_position)
-		# If player is very close (within 15 pixels), consider them in range
-		if distance_to_player < 15.0:
-			if not player_in_range:
-				# Player just got close, set range and deal immediate damage
-				player_in_range = true
-				damage_timer = 0.0
-				deal_damage_to_player()
-			else:
-				# Player is still close, continue damage timer
-				damage_timer += delta
-				if damage_timer >= DAMAGE_INTERVAL:
-					deal_damage_to_player()
-					damage_timer = 0.0
-		else:
-			# Player moved away
-			if player_in_range:
-				player_in_range = false
-				damage_timer = 0.0
-	else:
-		# No player found, reset range
-		if player_in_range:
-			player_in_range = false
+	# Damage timer handling - only process if player is in range (detected by hitbox Area2D)
+	# The hitbox Area2D handles all collision detection via body_entered/body_exited signals
+	if player_in_range:
+		damage_timer += delta
+		if damage_timer >= DAMAGE_INTERVAL:
+			deal_damage_to_player()
 			damage_timer = 0.0
 	
 	# Drop traps while moving
@@ -367,14 +334,8 @@ func handle_death_fadeout(delta: float) -> void:
 			sprite_node.modulate.a = 1.0
 
 func get_current_sprite_node() -> Node:
-	# Helper function to get the current visible sprite node
-	if animated_sprite and animated_sprite.visible:
-		return animated_sprite
-	elif sprite_2d and sprite_2d.visible:
-		return sprite_2d
-	elif sprite and sprite.visible:
-		return sprite
-	return null
+	# Use SpriteLoader utility to get current sprite node
+	return SpriteLoader.get_current_sprite_node(animated_sprite, sprite_2d, sprite)
 
 func _on_hitbox_area_entered(area: Area2D) -> void:
 	# Check if it's a bullet

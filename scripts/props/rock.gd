@@ -1,18 +1,32 @@
 extends Node2D
 ## Reusable Rock - Can be placed anywhere in the room
 ## Supports sprite-based visuals with collision
+## Can be broken with F key
 
 @export var rock_variant: int = 1  # Which rock sprite to use (1, 2, 3, etc.)
 @export var auto_calculate_collision: bool = false  # If false, uses collision shape from scene file
+
+@export var max_health: float = GameConfig.STONE_MAX_HEALTH
+var current_health: float
 
 @onready var sprite: Sprite2D = $RockSprite
 @onready var collision_shape: CollisionShape2D = $RockCollision/CollisionShape2D
 @onready var platform_area: Area2D = $PlatformArea
 @onready var platform_shape: CollisionShape2D = $PlatformArea/CollisionShape2D
+@onready var health_bar_container: Node2D = get_node_or_null("HealthBarContainer")
 
 func _ready() -> void:
+	# Add to rock group for player detection
+	add_to_group("rock")
+	
+	# Initialize health
+	current_health = max_health
+	
 	load_sprite()
 	setup_collision()
+	
+	# Create health bar UI
+	create_health_bar()
 
 func load_sprite() -> void:
 	# Remove any existing placeholder ColorRects first
@@ -107,3 +121,100 @@ func setup_collision() -> void:
 		if platform_shape_obj:
 			platform_shape_obj.size = Vector2(20, 2)
 			platform_shape.position = Vector2(0, -8.5)  # Top of 15px tall rock
+
+func create_health_bar() -> void:
+	# Create health bar container if it doesn't exist
+	if not health_bar_container:
+		health_bar_container = Node2D.new()
+		health_bar_container.name = "HealthBarContainer"
+		add_child(health_bar_container)
+		health_bar_container.z_index = GameConfig.Z_UI - 1  # Just below UI layer
+		health_bar_container.position = Vector2(0, -40)  # Above rock
+	
+	# Create background bar (dark)
+	var bg_bar = ColorRect.new()
+	bg_bar.name = "BackgroundBar"
+	bg_bar.color = Color(0.2, 0.2, 0.2, 0.8)  # Dark background
+	bg_bar.size = Vector2(40, 6)
+	bg_bar.position = Vector2(-20, 0)
+	bg_bar.visible = false  # Hidden until rock takes damage
+	health_bar_container.add_child(bg_bar)
+	
+	# Create fill bar (green)
+	var fill_bar = ColorRect.new()
+	fill_bar.name = "FillBar"
+	fill_bar.color = Color(0.2, 0.8, 0.2, 1)  # Green fill
+	fill_bar.size = Vector2(40, 6)
+	fill_bar.position = Vector2(-20, 0)
+	fill_bar.visible = false  # Hidden until rock takes damage
+	health_bar_container.add_child(fill_bar)
+
+func _process(_delta: float) -> void:
+	# Update health bar fill based on health
+	if health_bar_container:
+		var bg_bar = health_bar_container.get_node_or_null("BackgroundBar")
+		var fill_bar = health_bar_container.get_node_or_null("FillBar")
+		
+		if bg_bar and fill_bar:
+			var health_percent = current_health / max_health if max_health > 0 else 0.0
+			
+			# Update fill bar width based on health
+			fill_bar.size.x = 40 * health_percent
+			fill_bar.position.x = -20 + (40 - fill_bar.size.x) / 2  # Center the fill
+			
+			# Update fill color based on health percentage
+			if health_percent > 0.6:
+				fill_bar.color = Color(0.2, 0.8, 0.2, 1)  # Green
+			elif health_percent > 0.3:
+				fill_bar.color = Color(0.8, 0.8, 0.2, 1)  # Yellow
+			else:
+				fill_bar.color = Color(0.8, 0.2, 0.2, 1)  # Red
+
+func take_chop_damage(amount: float) -> void:
+	if current_health <= 0:
+		return  # Already destroyed
+	
+	current_health -= amount
+	print("⛏️ Rock took ", amount, " damage! Health: ", current_health, "/", max_health)
+	
+	# Show health bar when taking damage
+	if health_bar_container:
+		var bg_bar = health_bar_container.get_node_or_null("BackgroundBar")
+		var fill_bar = health_bar_container.get_node_or_null("FillBar")
+		if bg_bar and fill_bar:
+			bg_bar.visible = true
+			fill_bar.visible = true
+	
+	# Visual feedback: shake rock slightly
+	var original_pos = position
+	var shake_offset = Vector2(randf_range(-2, 2), randf_range(-2, 2))
+	position += shake_offset
+	await get_tree().create_timer(0.1).timeout
+	position = original_pos
+	
+	if current_health <= 0:
+		destroy_rock()
+
+func destroy_rock() -> void:
+	# Drop stone collectibles
+	drop_stone()
+	
+	# Remove rock
+	queue_free()
+
+func drop_stone() -> void:
+	# Load stone collectible scene
+	var stone_scene = preload("res://scenes/collectibles/stone.tscn")
+	if not stone_scene:
+		print("⚠️ Stone collectible scene not found!")
+		return
+	
+	# Drop random number of stone pieces (1-3)
+	var stone_count = randi_range(GameConfig.STONE_DROP_MIN, GameConfig.STONE_DROP_MAX)
+	print("🪨 Rock dropping ", stone_count, " stone pieces")
+	
+	for i in range(stone_count):
+		var stone = stone_scene.instantiate()
+		# Offset stone pieces so they don't overlap
+		stone.global_position = global_position + Vector2(randf_range(-15, 15), randf_range(-15, 15))
+		get_parent().add_child(stone)

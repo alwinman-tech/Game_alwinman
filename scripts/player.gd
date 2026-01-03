@@ -35,6 +35,9 @@ var current_health: float
 var current_stamina: float
 var current_bullets: int
 var current_mana: float
+var wood_count: int = 0  # Wood inventory
+var stone_count: int = 0  # Stone inventory
+var spider_silk_count: int = 0  # Spider silk inventory
 
 # Sprint state
 var is_sprinting: bool = false
@@ -44,7 +47,7 @@ var is_exhausted: bool = false
 var shields: int = 3  # Number of shields available
 var is_shield_active: bool = false  # Is shield currently active
 var shield_timer: float = 0.0
-const SHIELD_DURATION: float = 5.0  # 5 seconds of invincibility per shield
+const SHIELD_DURATION: float = GameConfig.SHIELD_DURATION  # 5 seconds of invincibility per shield
 
 # Invincibility state (used by shield)
 var is_invincible: bool = false
@@ -57,7 +60,7 @@ var slowness_timer: float = 0.0  # Timer for slowness effect
 var is_hurt: bool = false
 var is_dead: bool = false
 var hurt_timer: float = 0.0
-const HURT_ANIMATION_DURATION: float = 0.3  # How long hurt animation plays
+const HURT_ANIMATION_DURATION: float = GameConfig.HURT_ANIMATION_DURATION  # How long hurt animation plays
 @onready var red_flash_timer: Timer = $RedFlashTimer  # Timer for red flash effect
 
 # Knockback state
@@ -79,8 +82,7 @@ const DOUBLE_CLICK_TIME: float = 0.3  # Max time between presses for double-clic
 var q_was_pressed: bool = false  # Track Q key for shield activation
 
 # Animation state
-enum Direction { DOWN, SIDE, UP }
-var current_direction: Direction = Direction.DOWN
+var current_direction: DirectionUtils.Direction = DirectionUtils.Direction.DOWN
 var last_movement_direction: Vector2 = Vector2.DOWN
 
 # References
@@ -99,12 +101,17 @@ var magic_circle_scene: PackedScene
 # Shooting state
 var can_shoot: bool = true
 var can_cast_magic: bool = true
+var can_chop: bool = true  # Can perform tree chopping attack
+var is_chopping: bool = false  # Is currently chopping (prevents multiple simultaneous chops)
 
 # Signals to update HUD
 signal stats_changed(health: float, stamina: float, bullets: int, mana: float)
 signal exhaustion_changed(is_exhausted: bool)
 signal magic_cooldown_changed(on_cooldown: bool)
 signal shields_changed(shields: int)
+signal wood_changed(wood: int)
+signal stone_changed(stone: int)
+signal spider_silk_changed(silk: int)
 
 func _ready() -> void:
 	print("✅ Player ready!")
@@ -168,6 +175,9 @@ func _ready() -> void:
 	
 	# Connect interaction area for enemy collision detection
 	if interaction_area:
+		# Set interaction area to player layer so enemy hitboxes can detect it
+		interaction_area.collision_layer = GameConfig.LAYER_PLAYER
+		interaction_area.collision_mask = GameConfig.LAYER_ENEMY
 		interaction_area.body_entered.connect(_on_interaction_area_body_entered)
 	
 	# Setup red flash timer
@@ -258,17 +268,9 @@ func emit_exhaustion() -> void:
 func emit_magic_cooldown(on_cooldown: bool) -> void:
 	magic_cooldown_changed.emit(on_cooldown)
 
-func get_direction_from_movement(movement: Vector2) -> Direction:
-	# Determine sprite direction based on movement
-	if abs(movement.y) > abs(movement.x):
-		# Vertical movement dominates
-		if movement.y < 0:
-			return Direction.UP
-		else:
-			return Direction.DOWN
-	else:
-		# Horizontal movement dominates
-		return Direction.SIDE
+func get_direction_from_movement(movement: Vector2) -> DirectionUtils.Direction:
+	# Use DirectionUtils helper
+	return DirectionUtils.get_direction_from_movement(movement)
 
 func play_animation(anim_name: String) -> void:
 	# Don't play animations if dead (except dead_all which is handled in die())
@@ -347,7 +349,7 @@ func _physics_process(delta: float) -> void:
 			# When not moving: face aim direction (mouse)
 			current_direction = get_direction_from_movement(aim_direction)
 			# Update last_movement_direction for flip logic when aiming
-			if current_direction == Direction.SIDE:
+			if current_direction == DirectionUtils.Direction.SIDE:
 				last_movement_direction = aim_direction
 			update_animation("idle")
 	
@@ -445,6 +447,12 @@ func _physics_process(delta: float) -> void:
 	
 	if q_just_pressed:
 		activate_shield()
+	
+	# --- TREE CHOPPING ---
+	var f_pressed = Input.is_physical_key_pressed(KEY_F)
+	
+	if f_pressed and can_chop and not is_chopping:
+		chop_tree()
 
 func update_animation(state: String) -> void:
 	# Don't update animation if dead (dead_all is already playing)
@@ -469,15 +477,8 @@ func update_animation(state: String) -> void:
 	if is_hurt:
 		return
 	
-	# Build direction string
-	var dir_str: String
-	match current_direction:
-		Direction.DOWN:
-			dir_str = "down"
-		Direction.SIDE:
-			dir_str = "side"
-		Direction.UP:
-			dir_str = "up"
+	# Build direction string using DirectionUtils
+	var dir_str: String = DirectionUtils.direction_to_string(current_direction)
 	
 	# If using SpriteFrames (AnimatedSprite2D)
 	if animated_sprite and animated_sprite.sprite_frames and animated_sprite.visible:
@@ -497,11 +498,11 @@ func update_animation(state: String) -> void:
 				# Still playing attack, don't interrupt
 				return
 		
-		var anim_name = state + "_" + dir_str
+		var anim_name = DirectionUtils.build_animation_name(state, current_direction)
 		play_animation(anim_name)
 		
 		# Flip sprite horizontally for left/right facing (Side direction only)
-		if current_direction == Direction.SIDE:
+		if current_direction == DirectionUtils.Direction.SIDE:
 			# Determine flip based on direction (left = flip, right = no flip)
 			# last_movement_direction contains either movement or aim direction
 			var should_flip = (last_movement_direction.x < 0)
@@ -516,7 +517,7 @@ func update_animation(state: String) -> void:
 		load_sprite_for_state(state, dir_str)
 		
 		# Flip sprite horizontally for left movement (Side direction only)
-		if current_direction == Direction.SIDE:
+		if current_direction == DirectionUtils.Direction.SIDE:
 			var should_flip = (last_movement_direction.x < 0)
 			sprite_2d.flip_h = not should_flip if invert_side_flip else should_flip
 		else:
@@ -625,28 +626,21 @@ func shoot() -> void:
 	var attack_direction = get_direction_from_movement(aim_direction)
 	
 	# Play attack animation facing aim direction
-	var dir_str: String
-	match attack_direction:
-		Direction.DOWN:
-			dir_str = "down"
-		Direction.SIDE:
-			dir_str = "side"
-		Direction.UP:
-			dir_str = "up"
+	var dir_str: String = DirectionUtils.direction_to_string(attack_direction)
 	
 	# Play attack animation directly (bypass the check in update_animation)
 	if animated_sprite and animated_sprite.sprite_frames and animated_sprite.visible:
-		var anim_name = "attack_" + dir_str
+		var anim_name = DirectionUtils.build_animation_name("attack", attack_direction)
 		play_animation(anim_name)
 		# Set flip for side direction based on aim direction
-		if attack_direction == Direction.SIDE:
+		if attack_direction == DirectionUtils.Direction.SIDE:
 			var should_flip = (aim_direction.x < 0)
 			animated_sprite.flip_h = not should_flip if invert_side_flip else should_flip
 		else:
 			animated_sprite.flip_h = false
 	elif sprite_2d and sprite_2d.visible:
 		load_sprite_for_state("attack", dir_str)
-		if attack_direction == Direction.SIDE:
+		if attack_direction == DirectionUtils.Direction.SIDE:
 			var should_flip = (aim_direction.x < 0)
 			sprite_2d.flip_h = not should_flip if invert_side_flip else should_flip
 		else:
@@ -655,7 +649,7 @@ func shoot() -> void:
 	# Wait for attack animation to finish
 	var attack_duration = 0.3  # Default fallback
 	if animated_sprite and animated_sprite.sprite_frames and animated_sprite.visible:
-		var anim_name = "attack_" + dir_str
+		var anim_name = DirectionUtils.build_animation_name("attack", attack_direction)
 		if animated_sprite.sprite_frames.has_animation(anim_name):
 			# Get animation length from SpriteFrames
 			var frame_count = animated_sprite.sprite_frames.get_frame_count(anim_name)
@@ -690,7 +684,7 @@ func shoot() -> void:
 	else:
 		# When idle, face aim direction
 		current_direction = get_direction_from_movement(current_aim_dir)
-		if current_direction == Direction.SIDE:
+		if current_direction == DirectionUtils.Direction.SIDE:
 			last_movement_direction = current_aim_dir
 		update_animation("idle")
 	
@@ -710,6 +704,204 @@ func shoot() -> void:
 	
 	await get_tree().create_timer(fire_rate).timeout
 	can_shoot = true
+
+func chop_tree() -> void:
+	if is_chopping:
+		return  # Already chopping, prevent multiple simultaneous chops
+	
+	is_chopping = true
+	
+	# Get aim direction (mouse position) for attack animation
+	var chop_mouse_pos := get_global_mouse_position()
+	var aim_direction := (chop_mouse_pos - global_position).normalized()
+	var attack_direction = get_direction_from_movement(aim_direction)
+	
+	# Play attack animation facing aim direction
+	var dir_str: String = DirectionUtils.direction_to_string(attack_direction)
+	
+	# Play attack animation directly (bypass the check in update_animation)
+	if animated_sprite and animated_sprite.sprite_frames and animated_sprite.visible:
+		var anim_name = DirectionUtils.build_animation_name("attack", attack_direction)
+		play_animation(anim_name)
+		# Set flip for side direction based on aim direction
+		if attack_direction == DirectionUtils.Direction.SIDE:
+			var should_flip = (aim_direction.x < 0)
+			animated_sprite.flip_h = not should_flip if invert_side_flip else should_flip
+		else:
+			animated_sprite.flip_h = false
+	elif sprite_2d and sprite_2d.visible:
+		load_sprite_for_state("attack", dir_str)
+		if attack_direction == DirectionUtils.Direction.SIDE:
+			var should_flip = (aim_direction.x < 0)
+			sprite_2d.flip_h = not should_flip if invert_side_flip else should_flip
+		else:
+			sprite_2d.flip_h = false
+	
+	# Wait for attack animation to finish
+	var attack_duration = 0.3  # Default fallback
+	if animated_sprite and animated_sprite.sprite_frames and animated_sprite.visible:
+		var anim_name = DirectionUtils.build_animation_name("attack", attack_direction)
+		if animated_sprite.sprite_frames.has_animation(anim_name):
+			var frame_count = animated_sprite.sprite_frames.get_frame_count(anim_name)
+			var fps = animated_sprite.sprite_frames.get_animation_speed(anim_name)
+			if fps > 0 and frame_count > 0:
+				attack_duration = frame_count / fps
+			attack_duration += 0.05
+	
+	await get_tree().create_timer(attack_duration).timeout
+	
+	# Get mouse position in world coordinates
+	var mouse_pos = get_global_mouse_position()
+	
+	# Try to find tree first, then rock, then spider trap
+	var target_tree = find_tree_at_mouse(mouse_pos)
+	var target_rock = find_rock_at_mouse(mouse_pos)
+	var target_trap = find_spider_trap_at_mouse(mouse_pos)
+	
+	# Damage the tree if found and mouse is pointing at it
+	if target_tree and target_tree.has_method("take_chop_damage"):
+		target_tree.take_chop_damage(GameConfig.TREE_CHOP_DAMAGE)
+	# Damage the rock if found and mouse is pointing at it (prioritize tree if both found)
+	elif target_rock and target_rock.has_method("take_chop_damage"):
+		target_rock.take_chop_damage(GameConfig.STONE_CHOP_DAMAGE)
+	# Damage the spider trap if found and mouse is pointing at it (lowest priority)
+	elif target_trap and target_trap.has_method("take_chop_damage"):
+		target_trap.take_chop_damage(GameConfig.SPIDER_TRAP_CHOP_DAMAGE)
+	
+	# After attack finishes, update animation
+	var current_input = Vector2.ZERO
+	if Input.is_action_pressed("ui_up") or Input.is_physical_key_pressed(KEY_W):
+		current_input.y -= 1
+	if Input.is_action_pressed("ui_down") or Input.is_physical_key_pressed(KEY_S):
+		current_input.y += 1
+	if Input.is_action_pressed("ui_left") or Input.is_physical_key_pressed(KEY_A):
+		current_input.x -= 1
+	if Input.is_action_pressed("ui_right") or Input.is_physical_key_pressed(KEY_D):
+		current_input.x += 1
+	
+	var current_mouse_pos := get_global_mouse_position()
+	var current_aim_dir := (current_mouse_pos - global_position).normalized()
+	
+	if current_input != Vector2.ZERO:
+		last_movement_direction = current_input.normalized()
+		current_direction = get_direction_from_movement(current_input.normalized())
+		update_animation("walk")
+	else:
+		current_direction = get_direction_from_movement(current_aim_dir)
+		if current_direction == DirectionUtils.Direction.SIDE:
+			last_movement_direction = current_aim_dir
+		update_animation("idle")
+	
+	# Reset chopping state - allows next chop when F is still held
+	# The attack animation duration already provides the timing
+	is_chopping = false
+
+func find_tree_at_mouse(mouse_pos: Vector2) -> Node2D:
+	var trees = get_tree().get_nodes_in_group("tree")
+	
+	for tree in trees:
+		if not is_instance_valid(tree):
+			continue
+		
+		# Check distance from player to tree
+		var distance_to_tree = global_position.distance_to(tree.global_position)
+		if distance_to_tree > GameConfig.TREE_CHOP_RANGE:
+			continue  # Too far away
+		
+		# Check if mouse is pointing at this tree
+		var trunk_collision = tree.get_node_or_null("TrunkCollision")
+		if trunk_collision:
+			var tree_collision_shape = trunk_collision.get_node_or_null("CollisionShape2D")
+			if tree_collision_shape and tree_collision_shape.shape:
+				var shape_rect = tree_collision_shape.shape.get_rect()
+				var shape_global_pos = tree_collision_shape.global_position
+				var shape_global_rect = Rect2(
+					shape_global_pos.x - shape_rect.size.x / 2,
+					shape_global_pos.y - shape_rect.size.y / 2,
+					shape_rect.size.x,
+					shape_rect.size.y
+				)
+				
+				if shape_global_rect.has_point(mouse_pos):
+					return tree
+		else:
+			# Fallback: check if mouse is close to tree center
+			var distance_to_mouse = tree.global_position.distance_to(mouse_pos)
+			if distance_to_mouse < 25.0:
+				return tree
+	
+	return null
+
+func find_rock_at_mouse(mouse_pos: Vector2) -> Node2D:
+	var rocks = get_tree().get_nodes_in_group("rock")
+	
+	for rock in rocks:
+		if not is_instance_valid(rock):
+			continue
+		
+		# Check distance from player to rock
+		var distance_to_rock = global_position.distance_to(rock.global_position)
+		if distance_to_rock > GameConfig.STONE_CHOP_RANGE:
+			continue  # Too far away
+		
+		# Check if mouse is pointing at this rock
+		var rock_collision = rock.get_node_or_null("RockCollision")
+		if rock_collision:
+			var rock_collision_shape = rock_collision.get_node_or_null("CollisionShape2D")
+			if rock_collision_shape and rock_collision_shape.shape:
+				var shape_rect = rock_collision_shape.shape.get_rect()
+				var shape_global_pos = rock_collision_shape.global_position
+				var shape_global_rect = Rect2(
+					shape_global_pos.x - shape_rect.size.x / 2,
+					shape_global_pos.y - shape_rect.size.y / 2,
+					shape_rect.size.x,
+					shape_rect.size.y
+				)
+				
+				if shape_global_rect.has_point(mouse_pos):
+					return rock
+		else:
+			# Fallback: check if mouse is close to rock center
+			var distance_to_mouse = rock.global_position.distance_to(mouse_pos)
+			if distance_to_mouse < 20.0:  # Approximate rock sprite size
+				return rock
+	
+	return null
+
+func find_spider_trap_at_mouse(mouse_pos: Vector2) -> Node2D:
+	var traps = get_tree().get_nodes_in_group("spider_trap")
+	
+	for trap in traps:
+		if not is_instance_valid(trap):
+			continue
+		
+		# Check distance from player to trap
+		var distance_to_trap = global_position.distance_to(trap.global_position)
+		if distance_to_trap > GameConfig.SPIDER_TRAP_CHOP_RANGE:
+			continue  # Too far away
+		
+		# Check if mouse is pointing at this trap
+		# Spider traps are Area2D, so check collision shape directly
+		var trap_collision_shape = trap.get_node_or_null("CollisionShape2D")
+		if trap_collision_shape and trap_collision_shape.shape:
+			var shape_rect = trap_collision_shape.shape.get_rect()
+			var shape_global_pos = trap_collision_shape.global_position
+			var shape_global_rect = Rect2(
+				shape_global_pos.x - shape_rect.size.x / 2,
+				shape_global_pos.y - shape_rect.size.y / 2,
+				shape_rect.size.x,
+				shape_rect.size.y
+			)
+			
+			if shape_global_rect.has_point(mouse_pos):
+				return trap
+		else:
+			# Fallback: check if mouse is close to trap center
+			var distance_to_mouse = trap.global_position.distance_to(mouse_pos)
+			if distance_to_mouse < 15.0:  # Approximate trap sprite size
+				return trap
+	
+	return null
 
 func cast_magic_circle() -> void:
 	var mana_cost := max_mana * magic_mana_cost_percent
@@ -749,6 +941,21 @@ func use_mana(amount: float) -> bool:
 func restore_mana(amount: float) -> void:
 	current_mana = min(max_mana, current_mana + amount)
 	emit_stats()
+
+func add_wood(amount: int) -> void:
+	wood_count += amount
+	wood_changed.emit(wood_count)
+	print("🪵 Player wood inventory: ", wood_count)
+
+func add_stone(amount: int) -> void:
+	stone_count += amount
+	stone_changed.emit(stone_count)
+	print("🪨 Player stone inventory: ", stone_count)
+
+func add_spider_silk(amount: int) -> void:
+	spider_silk_count += amount
+	spider_silk_changed.emit(spider_silk_count)
+	print("🕸️ Player spider silk inventory: ", spider_silk_count)
 
 func drain_stamina() -> void:
 	# Drain stamina to 0 immediately (used by traps)
@@ -950,31 +1157,24 @@ func play_hurt_animation() -> void:
 	is_hurt = true
 	hurt_timer = 0.0
 	
-	# Build direction string
-	var dir_str: String
-	match current_direction:
-		Direction.DOWN:
-			dir_str = "down"
-		Direction.SIDE:
-			dir_str = "side"
-		Direction.UP:
-			dir_str = "up"
+	# Build direction string using DirectionUtils
+	var dir_str: String = DirectionUtils.direction_to_string(current_direction)
 	
 	# Play hurt animation
-	var anim_name = "hurt_" + dir_str
+	var anim_name = DirectionUtils.build_animation_name("hurt", current_direction)
 	
 	if animated_sprite and animated_sprite.sprite_frames and animated_sprite.visible:
 		if animated_sprite.sprite_frames.has_animation(anim_name):
 			animated_sprite.play(anim_name)
 			# Set flip for side direction
-			if current_direction == Direction.SIDE:
+			if current_direction == DirectionUtils.Direction.SIDE:
 				var should_flip = (last_movement_direction.x < 0)
 				animated_sprite.flip_h = not should_flip if invert_side_flip else should_flip
 			else:
 				animated_sprite.flip_h = false
 	elif sprite_2d and sprite_2d.visible:
 		load_sprite_for_state("hurt", dir_str)
-		if current_direction == Direction.SIDE:
+		if current_direction == DirectionUtils.Direction.SIDE:
 			var should_flip = (last_movement_direction.x < 0)
 			sprite_2d.flip_h = not should_flip if invert_side_flip else should_flip
 		else:
@@ -999,18 +1199,11 @@ func die() -> void:
 	print("🎮 Showing game over screen immediately...")
 	show_game_over()
 	
-	# Build direction string
-	var dir_str: String
-	match current_direction:
-		Direction.DOWN:
-			dir_str = "down"
-		Direction.SIDE:
-			dir_str = "side"
-		Direction.UP:
-			dir_str = "up"
+	# Build direction string using DirectionUtils
+	var dir_str: String = DirectionUtils.direction_to_string(current_direction)
 	
 	# Play death animation (only once)
-	var anim_name = "death_" + dir_str
+	var anim_name = DirectionUtils.build_animation_name("death", current_direction)
 	var death_duration: float = 1.0  # Fallback duration
 	
 	if animated_sprite and animated_sprite.sprite_frames and animated_sprite.visible:
@@ -1024,7 +1217,7 @@ func die() -> void:
 			animated_sprite.play(anim_name)
 			
 			# Set flip for side direction
-			if current_direction == Direction.SIDE:
+			if current_direction == DirectionUtils.Direction.SIDE:
 				var should_flip = (last_movement_direction.x < 0)
 				animated_sprite.flip_h = not should_flip if invert_side_flip else should_flip
 			else:
@@ -1109,7 +1302,7 @@ func die() -> void:
 				animated_sprite.visible = false
 	elif sprite_2d and sprite_2d.visible:
 		load_sprite_for_state("death", dir_str)
-		if current_direction == Direction.SIDE:
+		if current_direction == DirectionUtils.Direction.SIDE:
 			var should_flip = (last_movement_direction.x < 0)
 			sprite_2d.flip_h = not should_flip if invert_side_flip else should_flip
 		else:

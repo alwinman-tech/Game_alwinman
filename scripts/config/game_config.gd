@@ -56,6 +56,40 @@ const Z_PLAYER_JUMPING: int = 5  # Player when jumping (in front of leaves)
 const Z_AIM_INDICATOR: int = 2  # Above props, below UI
 const Z_UI: int = 10
 
+# Collectibles
+const COLLECTIBLE_MAGNET_RANGE: float = 50.0  # Default magnet range for collectibles
+const COLLECTIBLE_MAGNET_STRENGTH: float = 200.0  # Default magnet strength
+const COLLECTIBLE_COLLECTION_SPEED: float = 800.0  # Default collection animation speed
+
+# Enemy Combat
+const ENEMY_HITBOX_DETECTION_DISTANCE: float = 8.0  # Fallback distance check for enemy-player collision (pixels)
+
+# Tree Chopping
+const TREE_MAX_HEALTH: float = 6.0  # Trees need 6 strikes to be chopped
+const TREE_CHOP_DAMAGE: float = 1.0  # Damage per strike
+const TREE_CHOP_RANGE: float = 50.0  # Maximum distance to chop a tree (increased from 30)
+const TREE_WOOD_DROP_MIN: int = 1  # Minimum wood pieces dropped when tree is destroyed
+const TREE_WOOD_DROP_MAX: int = 3  # Maximum wood pieces dropped when tree is destroyed
+
+# Stone Chopping
+const STONE_MAX_HEALTH: float = 6.0  # Stones need 6 strikes to be broken
+const STONE_CHOP_DAMAGE: float = 1.0  # Damage per strike
+const STONE_CHOP_RANGE: float = 50.0  # Maximum distance to chop a stone
+const STONE_DROP_MIN: int = 1  # Minimum stone pieces dropped when rock is destroyed
+const STONE_DROP_MAX: int = 3  # Maximum stone pieces dropped when rock is destroyed
+
+# Spider Trap Chopping
+const SPIDER_TRAP_MAX_HEALTH: float = 1.0  # Spider traps need 1 strike to be destroyed
+const SPIDER_TRAP_CHOP_DAMAGE: float = 1.0  # Damage per strike
+const SPIDER_TRAP_CHOP_RANGE: float = 50.0  # Maximum distance to chop a spider trap
+const SPIDER_TRAP_SILK_DROP_MIN: int = 1  # Minimum spider silk pieces dropped when trap is destroyed
+const SPIDER_TRAP_SILK_DROP_MAX: int = 1  # Maximum spider silk pieces dropped when trap is destroyed
+
+# Animation Timings
+const HURT_ANIMATION_DURATION: float = 0.3  # How long hurt animation plays
+const RED_FLASH_DURATION: float = 0.1  # Duration of red flash effect
+const SHIELD_DURATION: float = 5.0  # 5 seconds of invincibility per shield
+
 # Paths (for easy asset management)
 const PATH_SPRITES_TREES: String = "res://assets/sprites/trees/"
 const PATH_SPRITES_ROCKS: String = "res://assets/sprites/rocks/"

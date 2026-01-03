@@ -28,6 +28,9 @@ const MAGIC_COOLDOWN_DURATION: float = 5.0  # Match GameConfig.MAGIC_COOLDOWN
 var coins: int = 0
 var xp: int = 0
 var shields: int = 3
+var wood: int = 0
+var stone: int = 0
+var spider_silk: int = 0
 
 func _ready() -> void:
 	# Set initial colors
@@ -58,6 +61,9 @@ func connect_to_player() -> void:
 		player.exhaustion_changed.connect(_on_player_exhaustion_changed)
 		player.magic_cooldown_changed.connect(_on_player_magic_cooldown_changed)
 		player.shields_changed.connect(_on_player_shields_changed)
+		player.wood_changed.connect(_on_player_wood_changed)
+		player.stone_changed.connect(_on_player_stone_changed)
+		player.spider_silk_changed.connect(_on_player_spider_silk_changed)
 
 func update_stamina_color(exhausted: bool) -> void:
 	is_exhausted = exhausted
@@ -178,3 +184,18 @@ func update_shield_display() -> void:
 		shield_label = get_node_or_null("ShieldCounter/ShieldLabel")
 		if shield_label:
 			shield_label.text = str(shields)
+
+func _on_player_wood_changed(wood_count: int) -> void:
+	wood = wood_count
+	# TODO: Update wood display when UI is added
+	print("🪵 HUD: Wood count updated to ", wood)
+
+func _on_player_stone_changed(stone_count: int) -> void:
+	stone = stone_count
+	# TODO: Update stone display when UI is added
+	print("🪨 HUD: Stone count updated to ", stone)
+
+func _on_player_spider_silk_changed(silk_count: int) -> void:
+	spider_silk = silk_count
+	# TODO: Update spider silk display when UI is added
+	print("🕸️ HUD: Spider silk count updated to ", spider_silk)
