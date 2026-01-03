@@ -71,3 +71,4 @@ Inspector Panel:
 
 Need more help? Check `DRAW_PIXEL_ART_IN_GODOT.md` for detailed instructions!
 
+

@@ -1,26 +1,26 @@
-[gd_scene load_steps=4 format=3 uid="uid://c4tree001"]
+[gd_scene load_steps=5 format=3 uid="uid://g75nmnfw31x4"]
 
-[ext_resource type="Script" path="res://scripts/props/tree.gd" id="1_tree"]
+[ext_resource type="Script" uid="uid://dpeqlvdo56fct" path="res://scripts/props/tree.gd" id="1_tree"]
+[ext_resource type="Texture2D" uid="uid://cmrs1eaetee05" path="res://sprites/11 Trees/PNG/Assets_separately/Trees/Moss_tree1leaves.png" id="2_njeto"]
+[ext_resource type="Texture2D" uid="uid://dqswsqhrrvdtx" path="res://sprites/11 Trees/PNG/Assets_separately/Trees/Moss_tree1stump.png" id="3_1jmaf"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_trunk"]
-size = Vector2(16, 20)
+custom_solver_bias = 0.507
+size = Vector2(20, 14)
 
 [node name="Tree" type="Node2D"]
-z_index = 1
 script = ExtResource("1_tree")
 
 [node name="LeavesSprite" type="Sprite2D" parent="."]
-position = Vector2(0, -30)
-z_index = 0
+z_index = 4
+texture = ExtResource("2_njeto")
 
 [node name="TrunkSprite" type="Sprite2D" parent="."]
-position = Vector2(0, 0)
-z_index = 1
+z_index = 3
+texture = ExtResource("3_1jmaf")
 
 [node name="TrunkCollision" type="StaticBody2D" parent="."]
-collision_layer = 1
-collision_mask = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TrunkCollision"]
-position = Vector2(0, 0)
+position = Vector2(0, 22)
 shape = SubResource("RectangleShape2D_trunk")

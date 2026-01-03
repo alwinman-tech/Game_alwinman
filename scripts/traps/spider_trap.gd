@@ -141,18 +141,30 @@ func trigger_trap(player: CharacterBody2D) -> void:
 	
 	is_triggered = true
 	
-	# Drain stamina to 0 immediately
-	if player.has_method("drain_stamina"):
-		player.drain_stamina()
-	elif "current_stamina" in player:
-		player.current_stamina = 0.0
-		# Emit stats signal if available
-		if player.has_method("emit_stats"):
-			player.emit_stats()
+	# Check if player has active shield - shield protects from trap effects
+	var is_shielded: bool = false
+	if "is_shield_active" in player:
+		is_shielded = player.is_shield_active
+	elif player.has_method("is_shield_active"):
+		is_shielded = player.is_shield_active()
 	
-	# Apply slowness effect to player
-	if player.has_method("apply_slowness"):
-		player.apply_slowness(slowness_multiplier, slowness_duration)
+	# Only apply trap effects if player doesn't have active shield
+	if not is_shielded:
+		# Drain stamina to 0 immediately
+		if player.has_method("drain_stamina"):
+			player.drain_stamina()
+		elif "current_stamina" in player:
+			player.current_stamina = 0.0
+			# Emit stats signal if available
+			if player.has_method("emit_stats"):
+				player.emit_stats()
+		
+		# Apply slowness effect to player
+		if player.has_method("apply_slowness"):
+			player.apply_slowness(slowness_multiplier, slowness_duration)
+	else:
+		# Shield is active - trap doesn't affect player, but still destroys itself
+		print("🛡️ Shield protected player from spider trap!")
 	
 	# Play reverse creation animation before destroying
 	play_destroy_animation()

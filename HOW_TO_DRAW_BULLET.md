@@ -88,3 +88,4 @@ I recommend **Option 2** - use Piskel (online) or any image editor, then load th
 6. Save the file
 7. Load it in Godot using **Load...** option
 
+

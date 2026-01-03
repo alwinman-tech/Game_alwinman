@@ -99,3 +99,4 @@ All game constants are in `scripts/config/game_config.gd`:
 - [ ] Add sound manager
 - [ ] Create dialogue system (for NPCs)
 
+

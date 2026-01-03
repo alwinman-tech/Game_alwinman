@@ -124,6 +124,12 @@ func _ready() -> void:
 	# Set z-index
 	z_index = GameConfig.Z_PLAYER
 	
+	# Set sprite z-index to match player z-index
+	if animated_sprite:
+		animated_sprite.z_index = GameConfig.Z_PLAYER
+	if sprite_2d:
+		sprite_2d.z_index = GameConfig.Z_PLAYER
+	
 	# Set aim indicator z-index (above props)
 	aim_indicator.z_index = GameConfig.Z_AIM_INDICATOR
 	if aim_indicator.has_node("Arrow"):
@@ -392,6 +398,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		collision_mask = GameConfig.LAYER_WALLS_TREES | GameConfig.LAYER_SMALL_OBJECTS
 		z_index = GameConfig.Z_PLAYER
+	
+	# Update sprite z-index to match player z-index
+	if animated_sprite and animated_sprite.visible:
+		animated_sprite.z_index = z_index
+	elif sprite_2d and sprite_2d.visible:
+		sprite_2d.z_index = z_index
 	
 	move_and_slide()
 	
@@ -1035,8 +1047,12 @@ func die() -> void:
 			
 			# Monitor frames to detect when animation finishes or loops
 			while elapsed_time < max_wait_time:
+				if not is_inside_tree():
+					# Scene tree is gone (scene reloaded), stop monitoring
+					break
+				
 				var tree = get_tree()
-				if not tree or not is_inside_tree():
+				if not tree:
 					# Scene tree is gone (scene reloaded), stop monitoring
 					break
 				
@@ -1048,7 +1064,8 @@ func die() -> void:
 				# Check if we've reached the last frame
 				if current_frame >= last_frame:
 					# We're on the last frame, wait a tiny bit then stop
-					await get_tree().create_timer(0.05).timeout
+					if is_inside_tree() and get_tree():
+						await get_tree().create_timer(0.05).timeout
 					break
 				
 				# Detect if animation looped (frame went backwards when it shouldn't)
@@ -1080,9 +1097,10 @@ func die() -> void:
 				var dead_all_frame_count = animated_sprite.sprite_frames.get_frame_count("dead_all")
 				if dead_all_frame_count == 1:
 					# Single frame - stop immediately to show it
-					var tree = get_tree()
-					if tree and is_inside_tree():
-						await tree.process_frame
+					if is_inside_tree():
+						var tree = get_tree()
+						if tree:
+							await tree.process_frame
 					animated_sprite.stop()
 				# If multiple frames, let it play (or stop if you want it to show first frame only)
 			else:
@@ -1138,8 +1156,8 @@ func show_game_over() -> void:
 			existing_game_over.visible = true
 		return
 	
-	# Instantiate new GameOver - add to current scene instead of root
-	# This way it will be removed when scene reloads
+	# Instantiate new GameOver - always add to root for viewport-relative positioning
+	# CanvasLayer must be at root level to be camera-independent
 	print("📦 Instantiating new GameOver...")
 	var new_game_over = game_over_scene.instantiate()
 	if not new_game_over:
@@ -1150,15 +1168,10 @@ func show_game_over() -> void:
 	print("   New GameOver node created: ", new_game_over)
 	print("   New GameOver type: ", new_game_over.get_class())
 	
-	# Add to current scene instead of root - this ensures it's removed on reload
-	var current_scene = get_tree().current_scene
-	if current_scene:
-		current_scene.add_child(new_game_over)
-		print("✅ Added GameOver to current scene: ", current_scene.name)
-	else:
-		# Fallback to root if no current scene
-		get_tree().root.add_child(new_game_over)
-		print("✅ Added GameOver to root (fallback)")
+	# Always add to root - CanvasLayer needs to be at root level to be viewport-relative
+	# This ensures it follows the camera and is visible regardless of player position
+	get_tree().root.add_child(new_game_over)
+	print("✅ Added GameOver to root (viewport-relative)")
 	
 	print("   New GameOver visible: ", new_game_over.visible)
 	

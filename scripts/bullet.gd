@@ -103,6 +103,12 @@ func _physics_process(delta: float) -> void:
 	position += direction * speed * delta
 
 func _on_body_entered(body: Node2D) -> void:
+	# If stuck, check if player is collecting the arrow
+	if is_stuck:
+		if body.is_in_group("player"):
+			collect_arrow(body)
+			return
+	
 	# Hit something - check what it is
 	if body.name == "Player":
 		return  # Don't stick to player
@@ -132,9 +138,11 @@ func stick_to_surface(surface: Node2D) -> void:
 	speed = 0.0  # Stop moving
 	direction = Vector2.ZERO  # Clear direction
 	
-	# Disable collision so it doesn't keep detecting
-	set_deferred("monitoring", false)
-	set_deferred("monitorable", false)
+	# Re-enable monitoring to detect player for collection
+	# Change collision mask to only detect player (for collection)
+	collision_mask = GameConfig.LAYER_PLAYER
+	set_deferred("monitoring", true)
+	set_deferred("monitorable", false)  # Player doesn't need to detect arrow
 	
 	# Ensure sprite is fully visible when first stuck
 	if sprite:
@@ -144,6 +152,23 @@ func stick_to_surface(surface: Node2D) -> void:
 	
 	# Start stuck timer
 	stuck_timer = 0.0
+
+func collect_arrow(player: CharacterBody2D) -> void:
+	# Player collected the stuck arrow - restore ammo
+	if player.has_method("reload_bullets"):
+		player.reload_bullets(1)  # Restore 1 bullet
+		print("🏹 Arrow collected! Ammo restored.")
+	else:
+		# Fallback: directly modify current_bullets if method doesn't exist
+		if "current_bullets" in player and "max_bullets" in player:
+			player.current_bullets = min(player.max_bullets, player.current_bullets + 1)
+			# Emit stats signal if available
+			if player.has_method("emit_stats"):
+				player.emit_stats()
+			print("🏹 Arrow collected! Ammo restored.")
+	
+	# Destroy arrow after collection
+	queue_free()
 
 func _on_area_entered(area: Area2D) -> void:
 	# Hit an enemy hitbox - deal damage and destroy bullet

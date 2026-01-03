@@ -49,9 +49,10 @@ const LAYER_ENEMY: int = 16  # Enemies
 # Z-Index Layers
 const Z_BACKGROUND: int = -1
 const Z_COLLECTIBLES: int = 0  # Collectibles and traps (behind player, in front of background)
-const Z_PLAYER: int = 0
-const Z_PROPS: int = 1  # Trees, rocks, etc.
-const Z_PLAYER_JUMPING: int = 2  # Player when jumping (in front of props)
+const Z_PLAYER: int = 2  # Player z-index
+const Z_PROPS_TRUNK: int = 3  # Tree trunks (in front of player when player is behind)
+const Z_PROPS_LEAVES: int = 4  # Tree leaves (in front of player and trunk)
+const Z_PLAYER_JUMPING: int = 5  # Player when jumping (in front of leaves)
 const Z_AIM_INDICATOR: int = 2  # Above props, below UI
 const Z_UI: int = 10
 

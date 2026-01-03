@@ -35,3 +35,4 @@ Try this:
 4. Navigate to create a new image file
 5. Or use **Load...** to load an existing image
 
+

@@ -36,6 +36,10 @@ visible = false
 shape = SubResource("RectangleShape2D_1")
 
 [node name="Camera2D" type="Camera2D" parent="."]
+limit_left = 0
+limit_top = 0
+limit_right = 640
+limit_bottom = 720
 
 [node name="PlatformDetector" type="Area2D" parent="."]
 collision_layer = 0
@@ -62,6 +66,7 @@ collision_mask = 16
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionArea"]
 position = Vector2(0, 9)
+scale = Vector2(1.0087117, 1.0053414)
 shape = SubResource("RectangleShape2D_1")
 
 [node name="RedFlashTimer" type="Timer" parent="."]

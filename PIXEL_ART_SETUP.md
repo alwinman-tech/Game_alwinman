@@ -180,3 +180,4 @@ The player script automatically:
 - Verify margin and separation values
 - Try manual frame selection if auto-slice fails
 
+

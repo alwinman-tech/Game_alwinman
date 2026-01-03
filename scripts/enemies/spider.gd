@@ -20,6 +20,7 @@ const DAMAGE_INTERVAL: float = 2.0  # Deal damage every 2 seconds while touching
 var death_timer: float = 0.0
 var death_display_time: float = 10.0  # Stay visible for 10 seconds
 var fade_duration: float = 2.0  # Fade out over 2 seconds
+var death_orientation: bool = false  # Store the orientation when spider dies (true = facing right)
 
 # Movement
 @export var move_speed: float = 40.0  # Movement speed in pixels per second
@@ -143,6 +144,14 @@ func update_animation() -> void:
 func _process(delta: float) -> void:
 	# ABSOLUTE FIRST CHECK: If dead, handle fade-out and stop other processing
 	if is_dead:
+		# CRITICAL: Continuously enforce death orientation to prevent any resets
+		# If playing dead_lying, invert flip_h because sprite is drawn facing opposite direction
+		if animated_sprite and animated_sprite.visible:
+			if animated_sprite.animation == "dead_lying":
+				animated_sprite.flip_h = not death_orientation  # Invert for dead_lying
+			else:
+				animated_sprite.flip_h = death_orientation  # Normal for death_side
+		
 		# Reset player_in_range to prevent any damage
 		if player_in_range:
 			player_in_range = false
@@ -325,6 +334,14 @@ func handle_death_fadeout(delta: float) -> void:
 	# Handle the fade-out process for dead spider
 	death_timer += delta
 	
+	# CRITICAL: Maintain the death orientation throughout fade-out
+	# If playing dead_lying, invert flip_h because sprite is drawn facing opposite direction
+	if animated_sprite and animated_sprite.visible:
+		if animated_sprite.animation == "dead_lying":
+			animated_sprite.flip_h = not death_orientation  # Invert for dead_lying
+		else:
+			animated_sprite.flip_h = death_orientation  # Normal for death_side
+	
 	# Calculate fade progress
 	var fade_start_time = death_display_time - fade_duration
 	if death_timer >= fade_start_time:
@@ -426,6 +443,19 @@ func die() -> void:
 	player_in_range = false
 	damage_timer = 0.0
 	
+	# Capture the current facing direction before stopping movement
+	var facing_right: bool = false
+	if animated_sprite and animated_sprite.visible:
+		# Use current flip_h state if available, otherwise use velocity direction
+		if abs(velocity.x) > 0.1:
+			facing_right = (velocity.x > 0)
+		else:
+			# If not moving, use current flip_h state
+			facing_right = animated_sprite.flip_h
+	
+	# Store death orientation for the entire death sequence
+	death_orientation = facing_right
+	
 	# Stop all movement immediately
 	velocity = Vector2.ZERO
 	
@@ -457,31 +487,76 @@ func die() -> void:
 			hitbox_collision.set_deferred("disabled", true)
 			hitbox_collision.disabled = true
 	
-	# Play dead_lying animation
+	# Play death_side animation first, then switch to dead_lying
 	if animated_sprite and animated_sprite.visible and animated_sprite.sprite_frames:
-		if animated_sprite.sprite_frames.has_animation("dead_lying"):
-			# Play dead_lying animation directly
-			animated_sprite.play("dead_lying")
-			# Ensure it loops or stays on the animation
-			animated_sprite.sprite_frames.set_animation_loop("dead_lying", true)
-		elif animated_sprite.sprite_frames.has_animation("death_side"):
-			# Fallback: play death_side first, then switch to dead_lying
+		if animated_sprite.sprite_frames.has_animation("death_side"):
+			# Apply the correct horizontal orientation before playing death animation
+			animated_sprite.flip_h = death_orientation
+			
+			# Play death_side animation first (non-looping)
+			animated_sprite.sprite_frames.set_animation_loop("death_side", false)
 			animated_sprite.play("death_side")
+			
 			# Disable hitbox again after animation starts (extra safety)
 			if hitbox:
 				hitbox.set_deferred("monitoring", false)
 				hitbox.set_deferred("monitorable", false)
-			# Wait for death animation to finish
+			
+			# Wait for death_side animation to finish
 			var frame_count = animated_sprite.sprite_frames.get_frame_count("death_side")
 			var fps = animated_sprite.sprite_frames.get_animation_speed("death_side")
 			var death_duration = frame_count / fps if fps > 0 and frame_count > 0 else 1.0
-			await get_tree().create_timer(death_duration).timeout
-			# Switch to dead_lying if available
+			
+			# Monitor animation to detect when it finishes
+			var elapsed_time = 0.0
+			var max_wait_time = death_duration + 0.5  # Safety timeout
+			
+			while elapsed_time < max_wait_time:
+				if not is_inside_tree():
+					break
+				
+				var tree = get_tree()
+				if not tree:
+					break
+				
+				await tree.process_frame
+				elapsed_time += get_process_delta_time()
+				
+				# Check if animation finished (not playing anymore or reached last frame)
+				if not animated_sprite.is_playing() or animated_sprite.frame >= frame_count - 1:
+					# Wait a tiny bit to ensure last frame is shown
+					if is_inside_tree() and get_tree():
+						await get_tree().create_timer(0.05).timeout
+					break
+			
+			# Switch to dead_lying after death_side finishes
+			# IMPORTANT: dead_lying sprite is drawn facing opposite direction, so invert flip_h
 			if animated_sprite.sprite_frames.has_animation("dead_lying"):
-				animated_sprite.play("dead_lying")
+				# Invert the flip because dead_lying is drawn facing opposite direction
+				animated_sprite.flip_h = not death_orientation  # Invert to match visual orientation
 				animated_sprite.sprite_frames.set_animation_loop("dead_lying", true)
+				animated_sprite.play("dead_lying")
+				# CRITICAL: Immediately set flip_h again after play() (play() can reset it)
+				animated_sprite.flip_h = not death_orientation
+				
+				# Ensure flip persists by checking multiple times after play()
+				if is_inside_tree() and get_tree():
+					await get_tree().process_frame
+					animated_sprite.flip_h = not death_orientation
+					await get_tree().process_frame
+					animated_sprite.flip_h = not death_orientation
+					await get_tree().process_frame
+					animated_sprite.flip_h = not death_orientation
 			else:
+				# If dead_lying doesn't exist, just stop
 				animated_sprite.stop()
+		elif animated_sprite.sprite_frames.has_animation("dead_lying"):
+			# Fallback: if death_side doesn't exist, play dead_lying directly
+			# IMPORTANT: dead_lying sprite is drawn facing opposite direction, so invert flip_h
+			animated_sprite.flip_h = not death_orientation  # Invert to match visual orientation
+			animated_sprite.play("dead_lying")
+			animated_sprite.sprite_frames.set_animation_loop("dead_lying", true)
+			animated_sprite.flip_h = not death_orientation  # Ensure it's set after play()
 	
 	# Ensure sprite is fully visible when first dead
 	var sprite_node = get_current_sprite_node()

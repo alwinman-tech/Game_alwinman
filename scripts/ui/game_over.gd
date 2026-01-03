@@ -79,6 +79,12 @@ func reload_scene_safe(tree: SceneTree) -> void:
 		print("❌ Cannot reload: tree is null")
 		return
 	
+	# Hide and clean up this game over screen before reloading
+	visible = false
+	if dark_overlay:
+		dark_overlay.visible = false
+		dark_overlay.modulate.a = 0.0
+	
 	# Find and reload the current scene
 	if tree.current_scene:
 		print("✅ Reloading current scene: ", tree.current_scene.name)
