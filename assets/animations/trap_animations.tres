@@ -1,0 +1,124 @@
+[gd_resource type="SpriteFrames" load_steps=16 format=3 uid="uid://dw56talb06x3w"]
+
+[ext_resource type="Texture2D" uid="uid://cg0xja82j4ist" path="res://sprites/3 Dungeon Enemies/Spider/Spider Sprite Sheet.png" id="1_taq4e"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hgb1k"]
+atlas = ExtResource("1_taq4e")
+region = Rect2(0, 224, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7vubv"]
+atlas = ExtResource("1_taq4e")
+region = Rect2(32, 224, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_txnpe"]
+atlas = ExtResource("1_taq4e")
+region = Rect2(64, 224, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dabe2"]
+atlas = ExtResource("1_taq4e")
+region = Rect2(96, 224, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lgv4v"]
+atlas = ExtResource("1_taq4e")
+region = Rect2(128, 224, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1je4d"]
+atlas = ExtResource("1_taq4e")
+region = Rect2(160, 224, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_byhoa"]
+atlas = ExtResource("1_taq4e")
+region = Rect2(0, 480, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pc47e"]
+atlas = ExtResource("1_taq4e")
+region = Rect2(32, 480, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_db6pp"]
+atlas = ExtResource("1_taq4e")
+region = Rect2(64, 480, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vo078"]
+atlas = ExtResource("1_taq4e")
+region = Rect2(96, 480, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vmdsc"]
+atlas = ExtResource("1_taq4e")
+region = Rect2(128, 480, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_aos64"]
+atlas = ExtResource("1_taq4e")
+region = Rect2(160, 480, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gpqio"]
+atlas = ExtResource("1_taq4e")
+region = Rect2(160, 224, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_q0eqy"]
+atlas = ExtResource("1_taq4e")
+region = Rect2(160, 480, 32, 32)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hgb1k")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7vubv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_txnpe")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dabe2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lgv4v")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1je4d")
+}],
+"loop": true,
+"name": &"created_1",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_byhoa")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pc47e")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_db6pp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vo078")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vmdsc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_aos64")
+}],
+"loop": true,
+"name": &"created_2",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gpqio")
+}],
+"loop": true,
+"name": &"idle_1",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_q0eqy")
+}],
+"loop": true,
+"name": &"idle_2",
+"speed": 5.0
+}]

@@ -1,0 +1,31 @@
+[gd_scene load_steps=5 format=3 uid="uid://c4rock001"]
+
+[ext_resource type="Script" path="res://scripts/props/rock.gd" id="1_rock"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rock"]
+size = Vector2(20, 15)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_platform"]
+size = Vector2(20, 2)
+
+[node name="Rock" type="Node2D" groups=["stone_platform"]]
+z_index = 1
+script = ExtResource("1_rock")
+
+[node name="RockSprite" type="Sprite2D" parent="."]
+
+[node name="RockCollision" type="StaticBody2D" parent="."]
+collision_layer = 2
+collision_mask = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RockCollision"]
+position = Vector2(0, 0)
+shape = SubResource("RectangleShape2D_rock")
+
+[node name="PlatformArea" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformArea"]
+position = Vector2(0, -8.5)
+shape = SubResource("RectangleShape2D_platform")

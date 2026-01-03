@@ -1,0 +1,69 @@
+[gd_scene load_steps=6 format=3 uid="uid://c4player001"]
+
+[ext_resource type="Script" uid="uid://jba2q7utm3c0" path="res://scripts/player.gd" id="1_player"]
+[ext_resource type="SpriteFrames" uid="uid://dqx00h0fsyeii" path="res://assets/animations/player_animations.tres" id="2_sprite_frames"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
+size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_detector"]
+size = Vector2(16, 16)
+
+[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_arrow"]
+size = Vector2(8, 6)
+
+[node name="Player" type="CharacterBody2D" groups=["player"]]
+script = ExtResource("1_player")
+
+[node name="Shadow" type="ColorRect" parent="."]
+z_index = -1
+offset_left = -8.0
+offset_top = 6.0
+offset_right = 8.0
+offset_bottom = 10.0
+scale = Vector2(1, 0.5)
+color = Color(0, 0, 0, 0.3)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+visible = false
+sprite_frames = ExtResource("2_sprite_frames")
+animation = &"dead_all"
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+visible = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_1")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+
+[node name="PlatformDetector" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 8
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformDetector"]
+shape = SubResource("RectangleShape2D_detector")
+
+[node name="AimIndicator" type="Node2D" parent="."]
+z_index = 2
+
+[node name="Arrow" type="Sprite2D" parent="AimIndicator"]
+modulate = Color(1, 1, 1, 0.9)
+z_index = 2
+position = Vector2(25, 0)
+texture = SubResource("PlaceholderTexture2D_arrow")
+
+[node name="BulletSpawn" type="Marker2D" parent="AimIndicator"]
+position = Vector2(30, 0)
+
+[node name="InteractionArea" type="Area2D" parent="."]
+collision_layer = 2
+collision_mask = 16
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionArea"]
+position = Vector2(0, 9)
+shape = SubResource("RectangleShape2D_1")
+
+[node name="RedFlashTimer" type="Timer" parent="."]
+wait_time = 0.1
+one_shot = true

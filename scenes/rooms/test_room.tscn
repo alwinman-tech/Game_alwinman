@@ -1,0 +1,156 @@
+[gd_scene load_steps=8 format=3 uid="uid://c4testroom01"]
+
+[ext_resource type="PackedScene" uid="uid://c4player001" path="res://scenes/player/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" uid="uid://c4hud00001" path="res://scenes/ui/hud.tscn" id="2_hud"]
+[ext_resource type="PackedScene" uid="uid://c7gameover01" path="res://scenes/ui/game_over.tscn" id="3_game_over"]
+[ext_resource type="PackedScene" path="res://scenes/props/tree.tscn" id="3_tree"]
+[ext_resource type="PackedScene" path="res://scenes/props/rock.tscn" id="4_rock"]
+[ext_resource type="Script" uid="uid://dysr030vups13" path="res://scripts/test_room.gd" id="7_test_room"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_horizontal"]
+size = Vector2(640, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vertical"]
+size = Vector2(20, 360)
+
+[node name="TestRoom" type="Node2D" groups=["test_room"]]
+script = ExtResource("7_test_room")
+
+[node name="Background" type="Node2D" parent="."]
+z_index = -1
+
+[node name="Grass" type="ColorRect" parent="Background"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 620.0
+offset_bottom = 340.0
+color = Color(0.2, 0.5, 0.2, 1)
+
+[node name="Path1" type="ColorRect" parent="Background"]
+offset_left = 280.0
+offset_top = 20.0
+offset_right = 360.0
+offset_bottom = 340.0
+color = Color(0.55, 0.4, 0.25, 1)
+
+[node name="Path2" type="ColorRect" parent="Background"]
+offset_left = 20.0
+offset_top = 150.0
+offset_right = 620.0
+offset_bottom = 210.0
+color = Color(0.55, 0.4, 0.25, 1)
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Trees" type="Node2D" parent="Props"]
+z_index = 1
+
+[node name="Tree1" parent="Props/Trees" instance=ExtResource("3_tree")]
+position = Vector2(100, 90)
+
+[node name="Tree2" parent="Props/Trees" instance=ExtResource("3_tree")]
+position = Vector2(530, 110)
+tree_variant = 2
+
+[node name="Tree3" parent="Props/Trees" instance=ExtResource("3_tree")]
+position = Vector2(175, 275)
+trunk_variant = 2
+
+[node name="Tree4" parent="Props/Trees" instance=ExtResource("3_tree")]
+position = Vector2(485, 265)
+tree_variant = 2
+trunk_variant = 2
+
+[node name="Rocks" type="Node2D" parent="Props"]
+z_index = 1
+
+[node name="Rock1" parent="Props/Rocks" instance=ExtResource("4_rock")]
+position = Vector2(230, 87.5)
+
+[node name="Rock2" parent="Props/Rocks" instance=ExtResource("4_rock")]
+position = Vector2(387.5, 306)
+rock_variant = 2
+
+[node name="Flowers" type="Node2D" parent="."]
+
+[node name="Flower1" type="ColorRect" parent="Flowers"]
+offset_left = 61.0
+offset_top = 219.0
+offset_right = 69.0
+offset_bottom = 227.0
+color = Color(0.6784314, 0.3529412, 0.7372549, 1)
+
+[node name="Flower2" type="ColorRect" parent="Flowers"]
+offset_left = 400.0
+offset_top = 100.0
+offset_right = 408.0
+offset_bottom = 108.0
+color = Color(1, 0.4, 0.5, 1)
+
+[node name="Flower3" type="ColorRect" parent="Flowers"]
+offset_left = 550.0
+offset_top = 280.0
+offset_right = 558.0
+offset_bottom = 288.0
+color = Color(0.9, 0.5, 1, 1)
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(320, 180)
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="TopWall" type="CollisionShape2D" parent="Walls"]
+position = Vector2(320, 10)
+shape = SubResource("RectangleShape2D_horizontal")
+
+[node name="BottomWall" type="CollisionShape2D" parent="Walls"]
+position = Vector2(320, 350)
+shape = SubResource("RectangleShape2D_horizontal")
+
+[node name="LeftWall" type="CollisionShape2D" parent="Walls"]
+position = Vector2(10, 180)
+shape = SubResource("RectangleShape2D_vertical")
+
+[node name="RightWall" type="CollisionShape2D" parent="Walls"]
+position = Vector2(630, 180)
+shape = SubResource("RectangleShape2D_vertical")
+
+[node name="BorderVisual" type="Node2D" parent="."]
+z_index = 3
+
+[node name="TopBorder" type="ColorRect" parent="BorderVisual"]
+offset_right = 640.0
+offset_bottom = 20.0
+color = Color(0.3, 0.2, 0.1, 1)
+
+[node name="BottomBorder" type="ColorRect" parent="BorderVisual"]
+offset_top = 340.0
+offset_right = 640.0
+offset_bottom = 360.0
+color = Color(0.3, 0.2, 0.1, 1)
+
+[node name="LeftBorder" type="ColorRect" parent="BorderVisual"]
+offset_right = 20.0
+offset_bottom = 360.0
+color = Color(0.3, 0.2, 0.1, 1)
+
+[node name="RightBorder" type="ColorRect" parent="BorderVisual"]
+offset_left = 620.0
+offset_right = 640.0
+offset_bottom = 360.0
+color = Color(0.3, 0.2, 0.1, 1)
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="DebugLabel" type="Label" parent="CanvasLayer"]
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 300.0
+offset_bottom = 30.0
+text = "Use WASD or Arrow Keys to move"
+
+[node name="Collectibles" type="Node2D" parent="."]
+
+[node name="HUD" parent="." instance=ExtResource("2_hud")]
+
+[node name="GameOver" parent="." instance=ExtResource("3_game_over")]

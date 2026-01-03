@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3 uid="uid://c4magic001"]
+
+[ext_resource type="Script" path="res://scripts/magic_circle.gd" id="1_magic"]
+
+[node name="MagicCircle" type="Node2D"]
+script = ExtResource("1_magic")
+
